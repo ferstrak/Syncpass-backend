@@ -1,0 +1,122 @@
+# Ejemplos HTTP. Reemplaza los tokens y UUID por los valores de las respuestas.
+@usuarios = http://localhost:8081
+@actividades = http://localhost:8082
+@asistencias = http://localhost:8083
+@encuestas = http://localhost:8084
+@docente = PEGA_TOKEN_DOCENTE
+@alumno = PEGA_TOKEN_ALUMNO
+@asistente = PEGA_TOKEN_ASISTENTE
+@proyectoId = 20000000-0000-4000-8000-000000000001
+@actividadId = 30000000-0000-4000-8000-000000000002
+@alumnoId = 10000000-0000-4000-8000-000000000002
+@inscripcionId = 40000000-0000-4000-8000-000000000002
+@asistenciaId = 50000000-0000-4000-8000-000000000001
+@tokenQr = PEGA_TOKEN_QR
+
+### Login docente
+POST {{usuarios}}/api/auth/login
+Content-Type: application/json
+
+{"correo":"docente@syncpass.example","password":"SyncPassDemo2026!"}
+
+### Login alumno
+POST {{usuarios}}/api/auth/login
+Content-Type: application/json
+
+{"correo":"alumno@syncpass.example","password":"SyncPassDemo2026!"}
+
+### Login asistente
+POST {{usuarios}}/api/auth/login
+Content-Type: application/json
+
+{"correo":"asistente@syncpass.example","password":"SyncPassDemo2026!"}
+
+### Perfil
+GET {{usuarios}}/api/usuarios/perfil
+Authorization: Bearer {{docente}}
+
+### Crear asistente
+POST {{usuarios}}/api/auth/registro
+Content-Type: application/json
+
+{"nombre":"Persona","apellido":"Ficticia","correo":"nuevo@syncpass.example","password":"Demo2026!"}
+
+### Crear alumno
+POST {{usuarios}}/api/usuarios/alumnos
+Authorization: Bearer {{docente}}
+Content-Type: application/json
+
+{"nombre":"Alumno","apellido":"Ficticio","correo":"nuevoalumno@syncpass.example","password":"Demo2026!"}
+
+### Consultar proyectos
+GET {{actividades}}/api/proyectos
+Authorization: Bearer {{docente}}
+
+### Crear proyecto (ajusta las fechas)
+POST {{actividades}}/api/proyectos
+Authorization: Bearer {{docente}}
+Content-Type: application/json
+
+{"titulo":"Proyecto ficticio","descripcion":"Prueba academica","areaTematica":"Tecnologia","unidadVecinal":"Unidad Demo","fechaInicio":"2026-11-28","fechaTermino":"2026-12-30"}
+
+### Crear actividad (ajusta a la fecha/hora de la prueba)
+POST {{actividades}}/api/actividades
+Authorization: Bearer {{docente}}
+Content-Type: application/json
+
+{"proyectoId":"{{proyectoId}}","nombre":"Taller demo","descripcion":"Prueba","fechaInicio":"2026-11-28T10:00:00-03:00","fechaTermino":"2026-11-28T12:00:00-03:00","cuposMaximos":20,"recinto":"Recinto ficticio","direccion":"Direccion ficticia","latitud":0,"longitud":0,"radioMetros":100}
+
+### Asignar alumno
+POST {{actividades}}/api/actividades/{{actividadId}}/voluntarios
+Authorization: Bearer {{docente}}
+Content-Type: application/json
+
+{"alumnoId":"{{alumnoId}}"}
+
+### Inscribir asistente
+POST {{actividades}}/api/actividades/{{actividadId}}/inscripciones
+Authorization: Bearer {{asistente}}
+
+### Descargar catálogo
+GET {{actividades}}/api/catalogo/sync
+Authorization: Bearer {{alumno}}
+
+### Emitir QR (guardar tokenQr)
+POST {{asistencias}}/api/qr
+Authorization: Bearer {{asistente}}
+Content-Type: application/json
+
+{"inscripcionId":"{{inscripcionId}}"}
+
+### Descargar hashes QR para caché offline
+GET {{asistencias}}/api/qr/cache/{{actividadId}}
+Authorization: Bearer {{alumno}}
+
+### Sincronizar asistencia (ajusta fecha después de emitir QR y durante actividad)
+POST {{asistencias}}/api/asistencias/sync
+Authorization: Bearer {{alumno}}
+Content-Type: application/json
+
+{"registros":[{"id":"60000000-0000-4000-8000-000000000001","inscripcionId":"{{inscripcionId}}","tokenQr":"{{tokenQr}}","fechaMarcacion":"2026-11-28T10:30:00-03:00","latitud":0,"longitud":0,"is_synced":false}]}
+
+### Consultar asistencia existente del SQL
+GET {{asistencias}}/api/asistencias?actividadId=30000000-0000-4000-8000-000000000001
+Authorization: Bearer {{docente}}
+
+### Consultar asistencias propias
+GET {{asistencias}}/api/asistencias/mias
+Authorization: Bearer {{asistente}}
+
+### Sincronizar encuesta (usa UUID canónico de asistencia y fecha válida)
+POST {{encuestas}}/api/encuestas/sync
+Authorization: Bearer {{asistente}}
+Content-Type: application/json
+
+{"registros":[{"id":"70000000-0000-4000-8000-000000000001","asistenciaId":"{{asistenciaId}}","satisfaccion":5,"utilidad":4,"comentario":"Prueba ficticia","fechaRespuesta":"2026-11-28T11:30:00-03:00","is_synced":false}]}
+
+### Consultar encuesta existente del SQL
+GET {{encuestas}}/api/encuestas?actividadId=30000000-0000-4000-8000-000000000001
+Authorization: Bearer {{docente}}
+
+### Debe retornar 401
+GET {{actividades}}/api/actividades
